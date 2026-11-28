@@ -16,6 +16,8 @@ export type UserInfo = {
   telegram?: string | null;
   phone?: string | null;
   education_format?: "бюджет" | "платное" | null;
+  can_edit_self?: boolean;
+  raccoon_enabled?: boolean;
   is_active: boolean;
   is_deactivated: boolean;
   last_login?: string | null;

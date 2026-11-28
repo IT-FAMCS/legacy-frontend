@@ -59,6 +59,12 @@ export async function logout() {
   return true;
 }
 
+export async function setProfilePreferences(raccoon_enabled: boolean) {
+  const res = await apiFetch(`${API_BASE}/api/user/me/preferences`, { method: 'PUT', credentials: 'include', headers: getAuthHeaders(), body: JSON.stringify({ raccoon_enabled }) });
+  if (!res.ok) throw new Error(extractErrorMessage(await res.json().catch(() => ({}))) || `Ошибка ${res.status}`);
+  return res.json();
+}
+
 export async function getUser({ signal }: { signal?: AbortSignal } = {}) {
   const res = await apiFetch(`${API_BASE}/api/user/me`, {
     method: "GET",
@@ -87,12 +93,12 @@ export async function editUser({
   userData: Partial<{
     first_name: string;
     last_name: string;
-    middle_name: string;
-    birth_date: string;
-    course: string;
-    group: string;
+    middle_name: string | null;
+    birth_date: string | null;
+    course: string | null;
+    group: string | null;
     department_ids: number[];
-    telegram: string;
+    telegram: string | null;
     phone: string | null;
     education_format: "бюджет" | "платное" | null;
     login?: string;

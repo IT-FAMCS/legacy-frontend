@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupTasks, filterTasks, isOverdue, rebaseDraft } from '../src/features/tasks/task-view';
-import { archiveTask, deleteArchivedTask, getTaskNotifications, setTaskNotifications, type Task } from '../src/api/tasks';
+import { groupTasks, filterTasks, isOverdue, isNearDeadline, rebaseDraft } from '../src/features/tasks/task-view';
+import { archiveTask, restoreTask, archiveCompletedTasks, deleteArchivedTask, getTaskNotifications, setTaskNotifications, type Task } from '../src/api/tasks';
 test('shared task grouping, filtering and local deadline boundaries', () => {
 const base: Task = { id: 1, title: 'План', description: '', deadline: '2026-11-12', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z', creator_id: 1, creator_name: 'Анна', event_card_id: 20, event: { id: 20, title: 'Посвящение' }, department_card_ids: [10, 11], departments: [{ id: 10, title: 'IT' }, { id: 11, title: 'Культура' }], assignee_ids: [7], assignees: [{ id: 7, name: 'Анна', login: 'anna', active: true }], completed: false, archived: false, version: 1 };
 const general = { ...base, id: 2, event_card_id: null, event: null, department_card_ids: [], departments: [] };
@@ -52,5 +52,32 @@ test('task controls send versioned deletes and independently scoped preferences'
       ['/api/tasks/3/preferences/notifications', 'GET', undefined],
       ['/api/tasks/3/preferences/notifications', 'PUT', { enabled: true }],
     ]);
+  } finally { globalThis.fetch = original; }
+});
+
+
+test('near deadline includes today and tomorrow, excludes completed, archived, past and absent deadlines', () => {
+  const task = { completed: false, archived: false, deadline: '2026-12-31' } as Task;
+  assert.equal(isNearDeadline(task, '2026-12-31'), true);
+  assert.equal(isNearDeadline({ ...task, deadline: '2027-01-01' }, '2026-12-31'), true);
+  for (const change of [{ deadline: '2027-01-02' }, { deadline: '2026-12-30' }, { deadline: null }, { completed: true }, { archived: true }]) {
+    assert.equal(isNearDeadline({ ...task, ...change }, '2026-12-31'), false);
+  }
+  const full = { ...task, id: 1, title: 'План', description: '', departments: [], assignees: [], assignee_ids: [] } as unknown as Task;
+  assert.deepEqual(filterTasks([full, { ...full, id: 2, assignee_ids: [7] }], { search: '', status: 'all', assignee: 'none' }).map(t => t.id), [1]);
+});
+
+
+test('restore and bulk archive send current versions and selected task ids', async () => {
+  const original = globalThis.fetch;
+  const calls: unknown[] = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push([String(url), init?.method, JSON.parse(String(init?.body))]);
+    return Response.json({ count: 2 });
+  };
+  try {
+    await restoreTask(4, 7);
+    await archiveCompletedTasks([{ id: 4, version: 8 }, { id: 5, version: 2 }] as Task[]);
+    assert.deepEqual(calls, [['/api/tasks/4/restore', 'POST', { version: 7 }], ['/api/tasks/archive-completed', 'POST', { tasks: [{ id: 4, version: 8 }, { id: 5, version: 2 }] }]]);
   } finally { globalThis.fetch = original; }
 });

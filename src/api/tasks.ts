@@ -8,7 +8,7 @@ export type Task = {
 };
 export type TaskOptions = { departments: TaskCard[]; events: TaskCard[]; users: TaskUser[]; can_delete: boolean };
 export type TaskInput = Pick<Task, 'title' | 'description' | 'deadline' | 'event_card_id' | 'department_card_ids' | 'assignee_ids'>;
-export type TaskHistoryEntry = { id: number; actor_id: number; actor_name: string; action: 'create' | 'update' | 'archive'; created_at: string; before: Task | null; after: Task | null; restricted: boolean };
+export type TaskHistoryEntry = { id: number; actor_id: number; actor_name: string; action: 'create' | 'update' | 'archive' | 'restore'; created_at: string; before: Task | null; after: Task | null; restricted: boolean };
 
 import { apiFetch } from '../utils/api-fetch';
 import { readErrorResponse } from '../utils/api-error';
@@ -39,3 +39,9 @@ export const getTaskHistory = (id: number, signal?: AbortSignal) => request<Task
 
 
 export const getTask = (id: number) => request<Task>(`/${id}`);
+
+export const restoreTask = (id: number, version: number) => request<Task>(`/${id}/restore`, 'POST', { version });
+export const archiveCompletedTasks = (tasks: Task[]) => {
+  if (tasks.length > 5000) return Promise.reject(new Error('За один раз можно перенести до 5000 тасок. Уточните фильтры и повторите действие.'));
+  return request<{ count: number }>('/archive-completed', 'POST', { tasks: tasks.map(({ id, version }) => ({ id, version })) });
+};

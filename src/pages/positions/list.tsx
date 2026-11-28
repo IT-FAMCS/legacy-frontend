@@ -1,3 +1,4 @@
+import { useMinimumLoading } from "../../hooks/use-minimum-loading";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useErrorStore } from "../../stores/error";
@@ -141,7 +142,8 @@ export function PositionsList() {
     }
   };
 
-  if (isLoading) {
+  const minimumLoading = useMinimumLoading(isLoading);
+  if (minimumLoading) {
     return (
       <div
         style={{

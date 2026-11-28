@@ -9,13 +9,21 @@ export function localToday(): string {
 export function isOverdue(task: Task, today = localToday()): boolean {
   return !task.completed && !task.archived && !!task.deadline && task.deadline < today;
 }
+export function isNearDeadline(task: Task, today = localToday()): boolean {
+  if (task.completed || task.archived || !task.deadline || task.deadline < today) return false;
+  const next = new Date(today + 'T12:00:00');
+  next.setDate(next.getDate() + 1);
+  const tomorrow = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+  return task.deadline <= tomorrow;
+}
 export function filterTasks(tasks: Task[], filters: TaskFilters): Task[] {
   const search = filters.search.trim().toLocaleLowerCase('ru');
   return tasks.filter(task => {
     if (filters.status === 'done' && !task.completed) return false;
     if (filters.status === 'open' && task.completed) return false;
     if (filters.status === 'overdue' && !isOverdue(task)) return false;
-    if (filters.assignee && !task.assignee_ids.includes(Number(filters.assignee))) return false;
+    if (filters.status === 'near' && !isNearDeadline(task)) return false;
+    if (filters.assignee === 'none' ? task.assignee_ids.length > 0 : filters.assignee && !task.assignee_ids.includes(Number(filters.assignee))) return false;
     const text = [task.title, task.description, task.event?.title, ...task.departments.map(d => d.title),
       ...task.assignees.map(u => `${u.name} ${u.login}`)].join(' ').toLocaleLowerCase('ru');
     return !search || text.includes(search);

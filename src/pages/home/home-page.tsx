@@ -1,3 +1,4 @@
+import { useMinimumLoading } from "../../hooks/use-minimum-loading";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Button from "../../components/Button";
@@ -19,7 +20,8 @@ const HomePage = () => {
 
   const [isAdd, setIsAdd] = useState(false);
 
-  if (isLoading) {
+  const minimumLoading = useMinimumLoading(isLoading);
+  if (minimumLoading) {
     return (
       <div
         style={{

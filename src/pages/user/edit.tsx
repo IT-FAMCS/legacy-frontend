@@ -1,3 +1,4 @@
+import { captureSession, isCurrentSession } from '../../utils/current-session';
 import { AccountContactFields } from "../../components/AccountContactFields";
 import { contactPayload, contactError } from "../../utils/account-contact";
 import { useState, useEffect } from "react";
@@ -47,6 +48,8 @@ export function EditUser({
   
   // Use targetUser if provided (editing another user), otherwise use currentUser
   const userToEdit = targetUser || currentUser;
+  const isSelf = userToEdit?.login === currentUser?.login;
+  const setUser = useUserStore(s => s.setUserInfo);
 
   const [formData, setFormData] = useState({
     first_name: "",
@@ -105,18 +108,22 @@ export function EditUser({
     mutationFn: (data: { userData: Partial<{
       first_name: string;
       last_name: string;
-      middle_name: string;
-      birth_date: string;
-      course: string;
-      group: string;
+      middle_name: string | null;
+      birth_date: string | null;
+      course: string | null;
+      group: string | null;
       department_ids: number[];
-      telegram: string;
+      telegram: string | null;
     phone: string | null;
     education_format: "бюджет" | "платное" | null;
       login?: string;
       position?: string;
     }>; login?: string }) => editUser(data),
-    onSuccess: () => {
+    onMutate: captureSession,
+    onSuccess: (data, _variables, session) => {
+      if (!isCurrentSession(session)) return;
+      if (isSelf) setUser(data);
+      queryClient.invalidateQueries({ queryKey: ["user"] });
       queryClient.invalidateQueries({ queryKey: ["users"] });
       queryClient.invalidateQueries({ queryKey: ["user", userToEdit?.login] });
       setIsEdit(false);
@@ -132,23 +139,24 @@ export function EditUser({
 
   const handleSubmit = () => {
     if (!userToEdit) return;
+    if (!formData.first_name.trim() || !formData.last_name.trim()) { setError("Укажите имя и фамилию"); return; }
     
     const phoneError = contactError(formData!.phone);
     if (phoneError) { setError(phoneError); return; }
     editMutation.mutate({
       userData: {
         login: userToEdit.login,
-        first_name: formData.first_name || undefined,
-        last_name: formData.last_name || undefined,
-        middle_name: formData.middle_name || undefined,
-        department_ids: formData.department_ids.length > 0 ? formData.department_ids : undefined,
-        course: formData.course || undefined,
-        group: formData.group || undefined,
+        first_name: formData.first_name.trim(),
+        last_name: formData.last_name.trim(),
+        middle_name: formData.middle_name.trim() || null,
+        department_ids: isSelf ? undefined : formData.department_ids,
+        course: formData.course.trim() || null,
+        group: formData.group.trim() || null,
         // Convert date to ISO format with time component
-        birth_date: formData.birth_date ? `${formData.birth_date}T00:00:00` : undefined,
-        telegram: formData.telegram || undefined,
+        birth_date: formData.birth_date ? `${formData.birth_date}T00:00:00` : null,
+        telegram: formData.telegram.trim() || null,
         ...contactPayload(formData),
-        position: formData.position || undefined,
+        position: isSelf ? undefined : formData.position || undefined,
       },
     });
   };
@@ -212,6 +220,7 @@ export function EditUser({
               }}
             />
           </div>
+          {!isSelf && <>
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             <label style={{ fontSize: "14px", fontWeight: 600 }}>Отделы</label>
             <MultiSelect
@@ -249,6 +258,7 @@ export function EditUser({
               ))}
             </select>
           </div>
+          </>}
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             <label style={{ fontSize: "14px", fontWeight: 600 }}>Курс</label>
             <input
@@ -327,6 +337,7 @@ export function EditUser({
             fillColor
           />
           <Button
+            disabled={editMutation.isPending}
             onClick={handleSubmit}
             label={editMutation.isPending ? "Сохранение..." : "Сохранить"}
             fillColor

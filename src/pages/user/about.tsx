@@ -1,3 +1,4 @@
+import { RaccoonSettings } from "../../components/RaccoonMascot";
 import { SavedPayoutDetails } from "../../components/SavedPayoutDetails";
 import { PersonalDataControls } from "../../components/PersonalData";
 import { TaskNotifications } from '../../features/tasks/TaskNotifications';
@@ -272,7 +273,7 @@ export function AboutUser() {
 
   const user = isOwnProfile ? currentUser : targetUser;
   const canEditTargetUser = canEditAnyUser && !isOwnProfile && targetUser?.login !== currentUser?.login;
-  const canEditSelf = false;
+  const canEditSelf = (isOwnProfile || user?.id === currentUser?.id) && !!currentUser?.can_edit_self;
   const canViewOthersHistory = canEditAnyUser;
   const canSeeVisits = isOwnProfile || (!!user?.id && user.id === currentUser?.id) || canViewOthersHistory;
 
@@ -354,7 +355,7 @@ export function AboutUser() {
         </div>
       </div>
 
-      {user?.id && (isOwnProfile || user.id === currentUser?.id) && <><TelegramLink /><TaskNotifications /><SavedPayoutDetails /><PersonalDataControls /></>}
+      {user?.id && (isOwnProfile || user.id === currentUser?.id) && <><RaccoonSettings /><TelegramLink /><TaskNotifications /><SavedPayoutDetails /><PersonalDataControls /></>}
       {user?.id && <ProfileEquipment userId={user.id} />}
       {user?.id && <AccountWarnings userId={user.id} name={`${user.last_name || ""} ${user.first_name || ""}`.trim()} />}
 

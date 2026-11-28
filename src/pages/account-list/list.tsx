@@ -1,3 +1,4 @@
+import { useMinimumLoading } from "../../hooks/use-minimum-loading";
 import { useWarningAccess, useWarningCounts } from "../../hooks/use-warning-access";
 import { WarningHistoryDialog } from "../../components/AccountWarnings";
 import { AccountContactFields } from "../../components/AccountContactFields";
@@ -99,6 +100,7 @@ export function AccountList() {
   const warningCounts = useWarningCounts(warningAccess.canView);
   const [warningUser, setWarningUser] = useState<{id:number;name:string}|null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [withoutDepartments, setWithoutDepartments] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [formData, setFormData] = useState<UserFormData | null>(null);
   const [search, setSearch] = useState("");
@@ -260,6 +262,7 @@ export function AccountList() {
 
   const filteredUsers = users?.filter((user: User) => {
     if (!matchesUserSearch(user, search)) return false;
+    if (withoutDepartments && (user.departments?.length || user.department?.trim())) return false;
     if (showInactive) {
       return user.is_deactivated || !user.is_active;
     }
@@ -294,7 +297,8 @@ export function AccountList() {
     );
   };
 
-  if (isLoading) {
+  const minimumLoading = useMinimumLoading(isLoading);
+  if (minimumLoading) {
     return (
       <div
         style={{
@@ -367,9 +371,10 @@ export function AccountList() {
             <input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="ФИО, логин или Миша вместо Михаил" style={{padding:"10px 12px",borderRadius:8,border:"1px solid #ccc",width:"min(320px, 75vw)"}}/>
           </label>
           {search && <button type="button" onClick={()=>setSearch("")} style={{padding:"8px 12px",borderRadius:8}}>Очистить поиск</button>}
+          <label style={{ display: "flex", alignItems: "center", gap: 8 }}><input type="checkbox" checked={withoutDepartments} onChange={e => { setWithoutDepartments(e.target.checked); if (e.target.checked) setDepartmentFilter(""); }} /> Нет отделов</label>
           <select
             value={departmentFilter}
-            onChange={(e) => setDepartmentFilter(e.target.value)}
+            onChange={(e) => { setDepartmentFilter(e.target.value); setWithoutDepartments(false); }}
             className="select-sm"
             style={{
               appearance: "none",

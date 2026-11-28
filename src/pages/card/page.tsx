@@ -1,3 +1,4 @@
+import { useMinimumLoading } from "../../hooks/use-minimum-loading";
 import { ResponsibilityZones } from '../../features/zones/ResponsibilityZones';
 import { TasksBoard } from '../../features/tasks/TasksBoard';
 import { useState, useEffect, useRef, useCallback, type KeyboardEvent } from "react";
@@ -297,7 +298,8 @@ export function CardPage() {
   const sections = [{key:'info',label:'Информация'},{key:'tasks',label:'Таски'},...(cardData?.category_name === 'Мероприятия' ? [{key:'zones',label:'Зоны ответственности'}] : [])];
   const selectSection = (key:string) => { setTaskCardId(key === 'tasks' ? numericCardId : null); setZoneCardId(key === 'zones' ? numericCardId : null); };
 
-  if (isLoading) {
+  const minimumLoading = useMinimumLoading(isLoading);
+  if (minimumLoading) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: "var(--header-height)" }}>
         <img alt="racoon" src={racoonLoading} width={256} height={256} />

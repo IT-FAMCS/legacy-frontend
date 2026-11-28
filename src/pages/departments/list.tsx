@@ -1,9 +1,10 @@
+import { useMinimumLoading } from "../../hooks/use-minimum-loading";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Button from "../../components/Button";
 import { ModalWrapper } from "../../components/modal";
 import { AddDepartmentModal } from "../../components/AddDepartmentModal";
-import { getDepartments, updateDepartment } from "../../api/user";
+import { getDepartments, updateDepartment, deleteDepartment } from "../../api/user";
 import { useCanManageDepartments } from "../../hooks/use-permissions";
 import { useErrorStore } from "../../stores/error";
 import racoonLoading from "../../assets/images/racoon-loading.gif";
@@ -55,6 +56,17 @@ export function DepartmentsList() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (departmentId: number) => deleteDepartment({ departmentId }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+      void queryClient.invalidateQueries({ queryKey: ["user"] });
+      setSuccess("Отдел удалён. Пользователи сохранены.");
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : "Не удалось удалить отдел"),
+  });
+
   const handleEditClick = (department: Department) => {
     setEditingDepartment(department);
     setFormData({
@@ -72,7 +84,8 @@ export function DepartmentsList() {
     editMutation.mutate({ departmentId: editingDepartment.id, departmentData: formData });
   };
 
-  if (isLoading) {
+  const minimumLoading = useMinimumLoading(isLoading);
+  if (minimumLoading) {
     return (
       <div
         style={{
@@ -148,6 +161,7 @@ export function DepartmentsList() {
                       style={{ border: "none", padding: "6px 12px", fontSize: "14px" }}
                       onClick={() => handleEditClick(department)}
                     />
+                  <Button disabled={deleteMutation.isPending} label={deleteMutation.isPending ? "Удаление…" : "Удалить"} fillColor style={{ backgroundColor: "#b84352", marginLeft: 8 }} onClick={() => { if (!deleteMutation.isPending && window.confirm(`Удалить отдел «${department.name}»? Пользователи сохранятся, их привязки к этому отделу будут сняты.`)) deleteMutation.mutate(department.id); }} />
                   </td>
                 )}
               </tr>
