@@ -31,7 +31,7 @@ export function RaccoonSettings() {
 }
 
 function TalkingRaccoon() {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * RACCOON_PHRASES.length));
   const [shown, setShown] = useState(true);
   const next = () => { setIndex(prev => (prev + 1 + Math.floor(Math.random() * (RACCOON_PHRASES.length - 1))) % RACCOON_PHRASES.length); setShown(true); };
   useEffect(() => {
